@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B4U₹ prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, honest money friend for students; aware, never judging.
+   IDEA: every screen behaves like a printed bill you read before you pay.
+   PICTURE: the phone itself, with receipts, stamps, a scratch card, an iceberg and a kolam.
+   COLOUR and TYPE: paper, ink, one marigold block per screen; Archivo ExtraBold + IBM Plex Mono.
+   LAYOUT: one phone centred on the page, five screens in a bottom menu, Creator behind the logo. */
+:root{color-scheme:light dark;--page:light-dark(#E9E6DC,#1C1C1A);--paper:#FAFAF6;--ink:#121212;--mari:#F5A300;--blue:#2F6FDB;--red:#D93A2B;--grey:#55554F;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:Archivo,Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--page);font:16px/1.5 var(--sans);overflow:hidden;display:grid;place-items:center}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.stage{width:390px;height:844px;transform-origin:center}
+.phone{position:relative;width:390px;height:844px;background:var(--paper);color:var(--ink);border:10px solid var(--ink);border-radius:52px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.45)}
+.top{position:absolute;inset:0 0 auto;height:72px;display:flex;align-items:center;justify-content:space-between;padding:18px 20px 0;z-index:5;background:var(--paper)}
+.logo{background:var(--mari);color:var(--ink);border:0;border-radius:10px;font:500 17px/1 var(--mono);padding:9px 11px;min-height:40px}
+.where{font:500 12px/1 var(--mono);letter-spacing:1px}
+.view{position:absolute;inset:72px 0 76px;overflow:hidden}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:6px 20px 150px;visibility:hidden;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.screen.on{visibility:visible;animation:printIn .55s ease-out both}
+.screen.out{visibility:visible;animation:tearOut .45s ease-in both;pointer-events:none}
+@keyframes printIn{from{clip-path:inset(0 0 100% 0);transform:translateY(-14px)}to{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes tearOut{to{transform:translateX(-110%) rotate(-4deg);opacity:.2}}
+nav{position:absolute;inset:auto 0 0;height:76px;border-top:2px solid var(--ink);display:grid;grid-template-columns:repeat(5,1fr);background:var(--paper);z-index:6}
+nav button{border:0;background:none;display:grid;justify-items:center;align-content:center;gap:3px;font:500 10.5px/1 var(--mono);color:var(--grey)}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button[aria-current=page]{color:var(--ink)}
+nav button[aria-current=page] svg{background:var(--mari);border-radius:7px;padding:2px;width:28px;height:26px}
+h1{font:800 30px/1.02 var(--sans);margin:6px 0 14px;text-wrap:balance;letter-spacing:-.3px}
+h2{font:800 19px/1.1 var(--sans);margin:22px 0 8px}
+.mono{font-family:var(--mono)}
+.small{font-size:13px;color:var(--grey)}
+.line{display:flex;justify-content:space-between;gap:10px;font:500 13.5px/1.9 var(--mono)}
+.line b{font-weight:500;white-space:nowrap}
+.tear{border:0;border-top:2px dashed var(--ink);margin:12px 0}
+.block{background:var(--mari);border-radius:14px;padding:14px 16px;margin:10px 0}
+.block .k{font:500 11px/1 var(--mono);letter-spacing:1px}
+.big{font:800 46px/1 var(--sans);margin-top:6px;display:flex;align-items:baseline}
+.card{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;margin:10px 0;background:#fff}
+.btn{border:2px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:12px;padding:11px 14px;min-height:44px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1.5px solid var(--ink);border-radius:999px;padding:7px 12px;min-height:36px;background:transparent;font:500 12.5px/1 var(--mono)}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tag{display:inline-block;border:1px solid var(--ink);border-radius:999px;padding:0 7px;font:500 11px/1.7 var(--mono);margin-left:6px}
+.stamp{display:inline-block;border:3px solid currentColor;font:800 18px/1 var(--sans);padding:6px 12px;transform:rotate(-6deg);letter-spacing:.3px}
+.stamp.thump{animation:thump .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes thump{from{transform:scale(2.4) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(-6deg);opacity:1}}
+.shake{animation:shake .3s .32s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+input.field{width:100%;border:0;border-bottom:1.5px solid var(--ink);background:transparent;font:500 16px/1.6 var(--mono);color:var(--ink);text-align:right;padding:2px 0}
+label.f{display:grid;grid-template-columns:1fr 130px;align-items:end;gap:10px;font:500 12.5px/1.9 var(--mono)}
+/* price tag */
+.tagwrap{display:flex;justify-content:center;height:96px}
+.ptag{transform-origin:50% 0;animation:swing 2.6s ease-in-out infinite;position:relative;padding-top:26px}
+.ptag::before{content:"";position:absolute;left:50%;top:0;width:1.5px;height:26px;background:var(--ink)}
+.ptag div{border:2px solid var(--ink);border-radius:10px 10px 10px 10px;background:#fff;padding:8px 16px;text-align:center;font:500 13px/1.3 var(--mono)}
+.ptag strong{display:block;font:800 22px/1.1 var(--sans)}
+@keyframes swing{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+/* digits */
+.roll{display:inline-flex;overflow:hidden;height:1em;line-height:1em}
+.roll .col{display:flex;flex-direction:column;transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.roll .col span{height:1em}
+.unit{font:500 13.5px/1.3 var(--mono);margin-top:6px;min-height:18px;animation:unitIn .35s ease-out}
+@keyframes unitIn{from{transform:translateY(8px);opacity:0}}
+/* gauge */
+.gauge{height:18px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.gauge i{display:block;height:100%;background:var(--ink);transition:width 1s ease,background .3s}
+/* jar */
+.jarwrap{display:flex;align-items:flex-end;gap:14px;margin:8px 0}
+.jar{position:relative;width:74px;height:84px;border:2.5px solid var(--ink);border-top:0;border-radius:0 0 18px 18px;overflow:hidden;flex:none}
+.jar::before{content:"";position:absolute;left:-6px;right:-6px;top:0;height:8px;border:2.5px solid var(--ink);border-radius:4px;background:var(--paper)}
+.coin{position:absolute;left:24px;top:-30px;width:26px;height:26px;border-radius:50%;background:var(--mari);border:2px solid var(--ink);font:800 13px/22px var(--sans);text-align:center;animation:drop .7s cubic-bezier(.5,0,.7,1) forwards}
+@keyframes drop{to{top:var(--y)}}
+/* receipt print */
+.print>*{animation:printLine .3s ease-out both}
+@keyframes printLine{from{clip-path:inset(0 0 100% 0);opacity:0}}
+/* chips */
+.chips{position:absolute;left:0;right:0;bottom:84px;height:76px;z-index:4;pointer-events:none;transition:opacity .3s}
+.chips.hide{opacity:0}
+.chips.hide .chip{pointer-events:none}
+.chip{position:absolute;pointer-events:auto;border:1.5px solid var(--ink);background:var(--paper);border-radius:999px;padding:7px 12px;font:500 12.5px/1 var(--mono);min-height:34px;animation:bob 3.4s ease-in-out infinite,popIn .5s cubic-bezier(.2,1.6,.4,1) both}
+.chip.hit{background:var(--mari)}
+@keyframes bob{50%{transform:translateY(-7px)}}
+@keyframes popIn{from{scale:0}}
+.toast{position:absolute;left:16px;right:16px;bottom:154px;z-index:8;background:var(--ink);color:var(--paper);border-radius:14px;padding:12px 14px;font:500 13px/1.4 var(--mono);transform:translateY(20px);opacity:0;transition:.3s;pointer-events:none}
+.toast.on{transform:none;opacity:1;pointer-events:auto}
+.toast .row{margin-top:8px}
+.toast .pill{border-color:var(--paper);color:var(--paper)}
+/* petals */
+.petal{position:absolute;top:-20px;width:14px;height:20px;background:var(--mari);border-radius:60% 0 60% 0;z-index:20;pointer-events:none;animation:fall var(--d) linear forwards}
+@keyframes fall{to{transform:translate(var(--x),900px) rotate(var(--r))}}
+/* opening */
+.intro{position:absolute;inset:0;z-index:30;background:var(--paper);display:grid;place-items:center;transition:opacity .4s}
+.intro.gone{opacity:0;pointer-events:none}
+.rcpt{width:230px;border:2px solid var(--ink);border-top:0;background:#fff;padding:12px 16px 6px;font:500 12.5px/1.8 var(--mono);transform-origin:top;animation:feed 1.1s steps(9) both;position:absolute;top:0}
+@keyframes feed{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.rcpt.fold{animation:fold .55s ease-in forwards}
+@keyframes fold{to{transform:translateY(330px) scale(.25);opacity:0}}
+.bigtile{background:var(--mari);border-radius:28px;font:500 44px/1 var(--mono);padding:30px 30px;scale:0;transition:scale .5s cubic-bezier(.2,1.6,.4,1)}
+.bigtile.on{scale:1}
+.introtext{text-align:center;opacity:0;transition:opacity .4s .2s;margin-top:18px}
+.introtext.on{opacity:1}
+/* scratch */
+.scratch{position:relative;border-radius:14px;overflow:hidden}
+.scratch canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+/* ticket */
+.ticket{display:flex;border-radius:12px;overflow:hidden;margin:10px 0}
+.ticket .main{flex:1;background:var(--mari);padding:12px 14px}
+.ticket .stub{width:92px;background:var(--mari);border-left:2px dashed var(--ink);display:grid;place-items:center;transition:transform .6s ease-in,opacity .6s}
+.ticket .stub button{border:0;background:none;font:500 12px/1.2 var(--mono);min-height:44px}
+.ticket.torn .stub{transform:translate(30px,120px) rotate(28deg);opacity:0}
+/* flip */
+.flip{perspective:900px;height:150px;margin:10px 0}
+.flip button{position:relative;width:100%;height:100%;border:0;background:none;padding:0;transform-style:preserve-3d;transition:transform .6s}
+.flip button.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border:2px solid var(--ink);border-radius:14px;padding:14px;text-align:left;background:#fff;display:flex;flex-direction:column;justify-content:space-between}
+.face.back{transform:rotateY(180deg);background:var(--ink);color:var(--paper)}
+/* kolam */
+.kolam svg{width:100%;height:auto;display:block}
+.kolam .ln{stroke:var(--ink);stroke-width:2.4;fill:none;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 1s ease}
+.kolam .ln.on{stroke-dashoffset:0}
+.kolam circle{fill:#C9C5B8;transition:fill .4s}
+.kolam circle.on{fill:var(--ink)}
+/* overlay */
+.over{position:absolute;inset:0;z-index:25;background:var(--ink);color:var(--paper);display:none;flex-direction:column;padding:24px 20px}
+.over.on{display:flex;animation:printIn .5s ease-out}
+.slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;scrollbar-width:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;border-radius:20px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.slide .huge{font:800 64px/1 var(--sans)}
+/* scanner, iceberg */
+.scanbox{position:relative;overflow:hidden}
+.scanbox.go::after{content:"";position:absolute;top:0;bottom:0;width:4px;background:var(--red);box-shadow:0 0 12px var(--red);animation:scan .9s ease-in-out 2}
+@keyframes scan{from{left:-4px}to{left:100%}}
+.perm.x{text-decoration:line-through;text-decoration-thickness:2px;color:var(--grey)}
+.berg{position:relative;border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff}
+.sea{position:absolute;left:0;right:0;bottom:0;background:#BFD4F3;border-top:3px solid var(--blue);transition:height .2s linear;z-index:2}
+.under{padding:14px}
+.calm{animation:none!important}
+.breath{width:90px;height:90px;border-radius:50%;border:2px solid var(--blue);margin:16px auto;animation:breathe 4s ease-in-out infinite;display:grid;place-items:center;font:500 11px/1.2 var(--mono);text-align:center;color:var(--blue)}
+@keyframes breathe{50%{transform:scale(1.25);background:#E8F0FD}}
+.journey .stamp{font-size:13px;padding:3px 8px;border-width:2px}
+.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+a{color:var(--blue)}
+@media (max-width:520px){body{display:block}.stage{width:100vw;height:100dvh;transform:none!important}.phone{width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none}.top{padding-top:max(18px,env(safe-area-inset-top))}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+<div class="phone" id="phone">
+
+  <div class="intro" id="intro">
+    <div class="rcpt" id="rcpt">
+      <div>B4U₹ · YOUR WEEK</div>
+      <div style="border-top:1.5px dashed var(--ink);margin:4px 0"></div>
+      <div class="line"><span>SNEAKERS</span><b>₹4,500</b></div>
+      <div class="line"><span>FOOD</span><b>₹720</b></div>
+      <div class="line"><span>SHOPPING</span><b>₹710</b></div>
+      <div class="line"><span>AUTO</span><b>₹410</b></div>
+      <div style="border-top:1.5px dashed var(--ink);margin:6px 0"></div>
+      <div class="line"><span>DID YOU SEE IT?</span><b>…</b></div>
+    </div>
+    <div style="display:grid;justify-items:center">
+      <div class="bigtile" id="bigtile">B4U₹</div>
+      <div class="introtext" id="introtext">
+        <p style="font:800 26px/1.1 var(--sans);margin:0 0 6px">Before You Pay</p>
+        <p class="small" style="margin:0 0 18px">See your money before it leaves.</p>
+        <button class="btn" id="start">Start</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="top">
+    <button class="logo" id="logo" aria-label="About Before You Pay">B4U₹</button>
+    <span class="where" id="where">AFFORD</span>
+  </div>
+
+  <div class="view" id="view">
+
+    <!-- AFFORD -->
+    <section class="screen on" id="s-afford" data-label="AFFORD" data-chips="1">
+      <h1>Can I afford it?</h1>
+      <div class="tagwrap"><div class="ptag"><div><span id="tagItem">Sneakers</span><strong id="tagPrice">₹4,500</strong></div></div></div>
+      <div class="card">
+        <label class="f">MONTHLY MONEY ₹<input class="field" id="inMoney" inputmode="numeric" value="8000"></label>
+        <label class="f">SPENT SO FAR ₹<input class="field" id="inSpent" inputmode="numeric" value="4900"></label>
+        <label class="f">ITEM<input class="field" id="inItem" value="Sneakers"></label>
+        <label class="f">PRICE ₹<input class="field" id="inPrice" inputmode="numeric" value="4500"></label>
+      </div>
+      <div class="block">
+        <div class="k">TIME TAG</div>
+        <div class="big"><span id="ttDays"></span>&nbsp;DAYS</div>
+        <div class="unit" id="ttUnit">of your pocket money</div>
+      </div>
+      <div class="line"><span>YOUR DAY</span><b id="lDay"></b></div>
+      <div class="line"><span>LEFT THIS MONTH</span><b id="lLeft"></b></div>
+      <hr class="tear">
+      <h2>Three futures</h2>
+      <div class="row" role="group" aria-label="Choose a path">
+        <button class="pill" data-path="buy" aria-pressed="false">Buy now</button>
+        <button class="pill" data-path="wait" aria-pressed="true">Wait 2 weeks</button>
+        <button class="pill" data-path="cheap" aria-pressed="false">Cheaper one</button>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="pill" id="whatIf" aria-pressed="false">What if income drops 20%?</button></div>
+      <div class="line" style="margin-top:10px"><span>LEFT AFTER THIS</span><b id="gLabel"></b></div>
+      <div class="gauge"><i id="gauge"></i></div>
+      <p class="small" id="gNote"></p>
+      <button class="btn" id="decide" style="width:100%">This is my choice</button>
+      <div id="decision"></div>
+    </section>
+
+    <!-- LEGIT -->
+    <section class="screen" id="s-legit" data-label="LEGIT?">
+      <h1>Is this app legit?</h1>
+      <div class="card scanbox" id="scanbox">
+        <label class="mono small" for="appName">APP NAME</label>
+        <input class="field" id="appName" style="text-align:left" value="QuikRupee Instant Loans">
+      </div>
+      <div class="row"><button class="pill" data-app="QuikRupee Instant Loans">QuikRupee Instant Loans</button><button class="pill" data-app="CampusCredit">CampusCredit</button></div>
+      <button class="btn" id="check" style="width:100%;margin-top:12px">Check against RBI's list</button>
+      <div id="verdict" style="text-align:center;min-height:70px;margin-top:18px"></div>
+      <div id="perms"></div>
+      <p class="small">Demo data. The live app checks RBI's public directory of digital lending apps, which lists every app run by an RBI-regulated lender.</p>
+    </section>
+
+    <!-- REAL COST -->
+    <section class="screen" id="s-cost" data-label="REAL COST">
+      <h1>What will it really cost?</h1>
+      <p class="small" style="margin-top:-6px">Sample offer: ₹30,000 loan, 12 months. Scroll down to see below the water.</p>
+      <div class="berg" id="berg">
+        <div style="padding:18px 14px 6px;background:#fff;position:relative;z-index:3">
+          <div class="block" style="margin:0"><div class="k">THE OFFER SAYS</div><div class="big" style="font-size:40px">₹2,999<span style="font-size:16px;font-weight:600">&nbsp;/ month</span></div><div class="unit">"Low EMI! Instant approval!"</div></div>
+        </div>
+        <div class="under">
+          <div class="line"><span>12 × ₹2,999</span><b>₹35,988</b></div>
+          <div class="line"><span>INTEREST</span><b>₹5,988</b></div>
+          <div class="line"><span>PROCESSING FEE</span><b>₹1,500</b></div>
+          <div class="line"><span>GST ON FEE</span><b>₹270</b></div>
+          <div class="line"><span>YOU ACTUALLY GET</span><b>₹28,230</b></div>
+          <hr class="tear">
+          <div class="line" style="font-size:16px"><span>TOTAL PAYABLE</span><b>₹37,758</b></div>
+          <div class="line" style="font-size:16px"><span>REAL YEARLY COST (APR)</span><b>47.4%</b></div>
+        </div>
+        <div class="sea" id="sea" style="height:78%"></div>
+      </div>
+      <h2>Ask before you sign</h2>
+      <div class="card mono" style="font-size:13px;line-height:1.8">☐ Where is the Key Facts Statement?<br>☐ What is the APR, including all fees?<br>☐ What happens if I pay late?<br>☐ Which RBI-regulated lender is behind this app?</div>
+      <p class="small">Every new retail loan in India must come with a Key Facts Statement that shows the APR. No statement is itself a red flag.</p>
+    </section>
+
+    <!-- FRIDAYS -->
+    <section class="screen" id="s-fridays" data-label="FRIDAY" data-chips="1">
+      <h1>Financial Friday</h1>
+      <p class="small" style="margin-top:-8px">Guess first: what did you spend on food this week?</p>
+      <div class="row" role="group" aria-label="Your guess"><button class="pill" data-guess="300">₹300</button><button class="pill" data-guess="500">₹500</button><button class="pill" data-guess="800">₹800</button></div>
+      <div class="scratch block" id="scratch" style="margin-top:12px">
+        <div class="k">FINANCIAL FRIDAYS · THIS WEEK</div>
+        <div class="big" id="wkTotal">₹0</div>
+        <div class="unit" id="wkSub">spent this week</div>
+        <canvas id="scratchCv" aria-label="Scratch to reveal your week"></canvas>
+      </div>
+      <div id="weekList"></div>
+      <div class="card" id="weather" style="display:flex;gap:12px;align-items:center"></div>
+      <div class="ticket" id="ticket"><div class="main"><div class="k mono" style="font-size:11px">WEEKEND PASS</div><div style="font:800 28px/1.1 var(--sans)">₹600</div><div class="small" style="color:var(--ink)">to enjoy, guilt-free</div></div><div class="stub"><button id="tearBtn">TEAR<br>OFF</button></div></div>
+      <h2>Add a spend</h2>
+      <div class="row"><button class="btn ghost" id="shot">Share a payment screenshot</button></div>
+      <p class="small">Or tap a floating chip. Cash counts too. Once a month, top up with your PhonePe or Paytm statement.</p>
+      <h2>2-minute lesson</h2>
+      <div class="flip"><button id="flip" aria-label="Flip the lesson card"><div class="face"><span class="mono small">TAP TO FLIP</span><span style="font:800 24px/1.1 var(--sans)">What does APR mean?</span><span class="small">Lesson 3 of 12 · English · தமிழ் · हिंदी</span></div><div class="face back"><span class="mono" style="font-size:11px">ANSWER</span><span>APR is the real yearly cost of a loan: interest plus every fee. A "low EMI" can hide an APR of 40% or more.</span><span class="mono" style="font-size:11px">+1 STAMP: LEARNED APR</span></div></button></div>
+      <h2>Your kolam</h2>
+      <p class="small" style="margin-top:-4px">Every Friday check-in adds to it. Miss a week and it simply waits.</p>
+      <div class="card kolam"><svg viewBox="0 0 220 220" id="kolam" role="img" aria-label="Kolam streak"></svg></div>
+      <div class="row"><button class="btn" id="checkin">Check in this Friday</button><button class="btn ghost" id="wrappedBtn">Semester Wrapped</button></div>
+      <p class="small" id="kolamNote"></p>
+    </section>
+
+    <!-- HELP -->
+    <section class="screen" id="s-help" data-label="HELP">
+      <h1>You're not alone.</h1>
+      <p style="margin-top:-6px">Loan-app harassment is a crime, not your fault. Take it one step at a time.</p>
+      <div class="breath" aria-hidden="true">breathe<br>in · out</div>
+      <div class="card"><strong>1 · Save the evidence</strong><p class="small" style="margin:4px 0 0">Screenshot every message, call log and the app's name before anything is deleted.</p></div>
+      <div class="card"><strong>2 · Don't pay unverified "fees"</strong><p class="small" style="margin:4px 0 0">Paying under pressure rarely stops the threats.</p></div>
+      <div class="card"><strong>3 · Report it</strong><p class="small" style="margin:4px 0 0">Call the cyber-crime helpline 1930, file at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>, and complain about the lender on RBI's <a href="https://sachet.rbi.org.in">Sachet portal</a>.</p></div>
+      <div class="card"><strong>4 · Warn your contacts first</strong><p class="small" style="margin:4px 0 8px">So any message they get loses its power.</p><p class="mono" id="warnMsg" style="font-size:12.5px;background:var(--paper);border-radius:10px;padding:10px;margin:0">"An illegal loan app is targeting me. If you get messages or edited photos about me, please ignore them. I've reported it to the police."</p><button class="btn ghost" id="copyWarn" style="margin-top:8px">Copy message</button></div>
+      <div class="card"><strong>5 · Talk to someone</strong><p class="small" style="margin:4px 0 0">A friend, family member or teacher. Tele-MANAS, India's free mental-health helpline, is 14416.</p></div>
+    </section>
+
+    <!-- CREATOR -->
+    <section class="screen" id="s-creator" data-label="ABOUT">
+      <h1>Why B4U₹ exists</h1>
+      <p>Everyone talks about financial illiteracy. B4U₹ builds financial literacy, starting with awareness of your own money: how much you spend, where it goes, and what a price really costs you.</p>
+      <div class="card journey">
+        <div class="mono small">THE JOURNEY SO FAR</div>
+        <hr class="tear">
+        <div class="line"><span>SHASUN COLLEGE</span><b><span class="stamp" style="color:var(--blue)">PITCHED</span></b></div>
+        <div class="line"><span>ETHIRAJ COLLEGE</span><b><span class="stamp" style="color:var(--blue)">PITCHED</span></b></div>
+        <div class="line"><span>LOYOLA COLLEGE</span><b class="blink">…</b></div>
+      </div>
+      <h2>Made by</h2>
+      <p style="margin-top:0">Shri Varsha Aravamudan, first-year B.Com (Aided), Madras Christian College. She designed every feature of Before You Pay.</p>
+      <h2>Ethics by design</h2>
+      <div class="card mono" style="font-size:13px;line-height:1.8">· Never says "buy" or "don't buy"<br>· No money from lenders, ever<br>· No bank login, no SMS reading<br>· Your moods stay on your phone<br>· Safety features are free forever</div>
+      <h2>Research trail</h2>
+      <p class="small" style="margin-top:0">RBI's public directory of digital lending apps (live since July 2025) · RBI's Key Facts Statement rules for retail loans (October 2024) · Student survey, December 2026.</p>
+      <button class="btn ghost" id="replay">Replay the opening</button>
+    </section>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="over" id="wrapped" aria-label="Semester Wrapped">
+    <div class="row" style="justify-content:space-between;align-items:center"><span class="mono" style="font-size:12px">SEMESTER WRAPPED · B4U₹</span><button class="pill" id="closeWrapped" style="border-color:var(--paper);color:var(--paper)">Close</button></div>
+    <div class="slides" id="slides" style="margin-top:16px">
+      <div class="slide" style="background:var(--mari);color:var(--ink)"><span class="mono" style="font-size:12px">THIS SEMESTER YOU BOUGHT BACK</span><span class="huge" id="wrapDays">43</span><span style="font:800 24px/1.1 var(--sans)">days of pocket money</span></div>
+      <div class="slide" style="background:var(--paper);color:var(--ink)"><span class="mono" style="font-size:12px">YOUR TOP MONEY MOOD</span><span class="huge">bored</span><span>Most of it on weekend food. Now you know.</span></div>
+      <div class="slide" style="background:var(--paper);color:var(--ink)"><span class="mono" style="font-size:12px">YOUR BIGGEST WIN</span><span style="font:800 34px/1.05 var(--sans)">You skipped a fake loan app.</span><span class="stamp" style="color:var(--blue);align-self:flex-start;font-size:14px">B4U₹ CHECKED</span></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><button class="pill" id="prevS" style="border-color:var(--paper);color:var(--paper)">Previous</button><span class="small" style="color:#bbb">Amounts and moods stay hidden when you share.</span><button class="pill" id="nextS" style="border-color:var(--paper);color:var(--paper)">Next</button></div>
+  </div>
+
+  <nav aria-label="Main">
+    <button data-go="afford" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 7h11l5 5-8 8-8-8z"/><circle cx="9" cy="11" r="1.5"/></svg>Afford</button>
+    <button data-go="legit"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Legit?</button>
+    <button data-go="cost"><svg viewBox="0 0 24 24"><path d="M3 13h18"/><path d="M8 13l4-8 4 8"/><path d="M6 13l6 8 6-8"/></svg>Real cost</button>
+    <button data-go="fridays"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Fridays</button>
+    <button data-go="help"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/></svg>Help</button>
+  </nav>
+</div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phone=$('#phone');
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+
+function fit(){if(innerWidth<=520){$('#stage').style.transform='none';return;}const s=Math.min(1,(innerHeight-24)/844,(innerWidth-16)/390);$('#stage').style.transform=`scale(${s})`;}
+addEventListener('resize',fit);fit();
+
+function roll(el,text){
+  el.innerHTML='';const w=document.createElement('span');w.className='roll';
+  [...text].forEach((ch,i)=>{
+    if(/\d/.test(ch)){const c=document.createElement('span');c.className='col';c.innerHTML=[...'0123456789'].map(d=>`<span>${d}</span>`).join('');c.style.transitionDelay=(i*60)+'ms';w.appendChild(c);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transform=`translateY(-${ch}em)`}));}
+    else{const s=document.createElement('span');s.textContent=ch;w.appendChild(s);}
+  });el.appendChild(w);
+}
+
+function petals(n=34){
+  if(reduce)return;
+  for(let i=0;i<n;i++){const p=document.createElement('span');p.className='petal';
+    p.style.left=Math.random()*100+'%';p.style.setProperty('--d',(2.2+Math.random()*1.8)+'s');p.style.setProperty('--x',(Math.random()*120-60)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');
+    p.style.animationDelay=Math.random()*.6+'s';p.style.background=['#F5A300','#F08A00','#FFC23D'][i%3];
+    phone.appendChild(p);setTimeout(()=>p.remove(),5000);}
+}
+
+const toast=$('#toast');let tt;
+function say(html,keep){toast.innerHTML=html;toast.classList.add('on');clearTimeout(tt);if(!keep)tt=setTimeout(()=>toast.classList.remove('on'),2600);}
+
+/* ---------- state ---------- */
+const st={path:'wait',whatIf:false,boughtBack:26,weeks:3,guess:null,revealed:false,
+  week:[{k:'FOOD',a:720,m:'bored ×3'},{k:'SHOPPING',a:710,m:'stressed'},{k:'TRAVEL',a:410,m:''}]};
+
+/* ---------- navigation ---------- */
+let cur='afford';
+function go(name){
+  if(name===cur)return;
+  const a=$('#s-'+cur),b=$('#s-'+name);
+  a.classList.remove('on');a.classList.add('out');setTimeout(()=>a.classList.remove('out'),460);
+  b.classList.add('on');b.scrollTop=0;cur=name;
+  $('#where').textContent=b.dataset.label;
+  $$('nav button').forEach(x=>x.dataset.go===name?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+  $('#chips').classList.toggle('hide',!b.dataset.chips);
+  if(name==='cost')sea();
+}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('#logo').onclick=()=>go('creator');
+
+/* ---------- opening ---------- */
+function intro(){
+  const I=$('#intro'),r=$('#rcpt'),t=$('#bigtile'),x=$('#introtext');
+  I.classList.remove('gone');r.classList.remove('fold');r.style.animation='none';r.offsetHeight;r.style.animation='';t.classList.remove('on');x.classList.remove('on');
+  setTimeout(()=>r.classList.add('fold'),reduce?0:1500);
+  setTimeout(()=>t.classList.add('on'),reduce?0:1800);
+  setTimeout(()=>x.classList.add('on'),reduce?0:2150);
+}
+$('#start').onclick=()=>{$('#intro').classList.add('gone');calc(true);};
+$('#replay').onclick=intro;
+intro();
+
+/* ---------- afford ---------- */
+const units=[['of your pocket money',null],['cups of chai',15],['metro rides',60],['movie tickets',250]];
+let unitTimer;
+function num(id){return Math.max(0,parseFloat($(id).value.replace(/[^\d.]/g,''))||0);}
+function calc(animate){
+  let money=num('#inMoney'),spent=num('#inSpent'),price=num('#inPrice');const item=$('#inItem').value||'This';
+  if(st.whatIf)money*=.8;
+  const day=money/30,days=day?Math.round(price/day):0,left=money-spent;
+  $('#tagItem').textContent=item;$('#tagPrice').textContent=inr(price);
+  if(animate)roll($('#ttDays'),String(days));else $('#ttDays').textContent=days;
+  $('#lDay').textContent=inr(day);$('#lLeft').textContent=inr(left);
+  clearInterval(unitTimer);let i=0;const u=$('#ttUnit');u.textContent=units[0][0];
+  unitTimer=setInterval(()=>{i=(i+1)%units.length;const [w,p]=units[i];u.textContent=p?`= ${Math.round(price/p).toLocaleString('en-IN')} ${w}`:w;u.style.animation='none';u.offsetHeight;u.style.animation='';},1800);
+  const cheap=Math.round(price*2/3);
+  const after={buy:left-price,wait:left,cheap:left-cheap}[st.path];
+  const pct=Math.max(0,Math.min(100,after/Math.max(money,1)*100));
+  const g=$('#gauge');g.style.width=pct+'%';g.style.background=after<0?'var(--red)':pct<10?'var(--mari)':'var(--ink)';
+  $('#gLabel').textContent=after<0?'short by '+inr(-after):inr(after);
+  $('#gNote').textContent={buy:after<0?`Buying now leaves you ${inr(-after)} short before the month ends.`:`Buying now leaves ${inr(after)} for the rest of the month.`,
+    wait:`Waiting keeps ${inr(left)} for this month. Next month you start fresh with ${inr(money)}.`,
+    cheap:`A ${inr(cheap)} option leaves ${inr(Math.max(after,0))} for the rest of the month.`}[st.path];
+  return {price,day,days,cheap,item};
+}
+['#inMoney','#inSpent','#inItem','#inPrice'].forEach(s=>$(s).addEventListener('input',()=>calc(false)));
+$$('[data-path]').forEach(b=>b.onclick=()=>{st.path=b.dataset.path;$$('[data-path]').forEach(x=>x.setAttribute('aria-pressed',x===b));calc(false);});
+$('#whatIf').onclick=e=>{st.whatIf=!st.whatIf;e.currentTarget.setAttribute('aria-pressed',st.whatIf);calc(false);};
+$('#decide').onclick=()=>{
+  const c=calc(false),d=$('#decision');
+  const saved=st.path==='wait'?c.days:st.path==='cheap'?Math.round((c.price-c.cheap)/c.day):0;
+  const stamp={buy:['YOUR CALL, EYES OPEN','var(--ink)'],wait:['WAIT 2 WEEKS','var(--ink)'],cheap:['CHEAPER ONE','var(--ink)']}[st.path];
+  d.innerHTML=`<div class="jarwrap">${saved?'<div class="jar" id="jar"></div>':''}<div><span class="stamp thump" style="color:${stamp[1]}">${stamp[0]}</span>${saved?`<p class="mono" style="margin:12px 0 0;font-size:13px">You just bought back <b id="bb">${saved}</b> days.</p>`:''}</div></div>
+  <div class="card print"><div class="mono small">DECISION RECEIPT</div><hr class="tear">
+  <div class="line"><span>${c.item.toUpperCase()}</span><b>${inr(c.price)}</b></div>
+  <div class="line"><span>TIME TAG</span><b>${c.days} DAYS</b></div>
+  <div class="line"><span>YOUR CHOICE</span><b>${({buy:'BUY NOW',wait:'WAIT',cheap:'CHEAPER'})[st.path]}</b></div>
+  <div class="line"><span>DAYS BOUGHT BACK</span><b>${saved}</b></div><hr class="tear">
+  <div class="mono" style="font-size:12px">CHECKED BEFORE YOU PAID ✓</div></div>`;
+  [...d.querySelectorAll('.print>*')].forEach((n,i)=>n.style.animationDelay=(.35+i*.12)+'s');
+  if(saved){const j=$('#jar');for(let i=0;i<5;i++){const k=document.createElement('span');k.className='coin';k.textContent='₹';k.style.setProperty('--y',(56-i*12)+'px');k.style.animationDelay=(i*.18)+'s';k.style.left=(14+(i%2)*20)+'px';j.appendChild(k);}
+    st.boughtBack+=saved;setTimeout(()=>petals(),700);}
+  d.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+};
+
+/* ---------- chips ---------- */
+const chipData=[['₹20 chai',20,'FOOD'],['₹50 auto',50,'TRAVEL'],['₹120 canteen',120,'FOOD'],['₹10 xerox',10,'OTHER'],['₹60 juice',60,'FOOD']];
+const chipPos=[[10,38],[100,0],[196,38],[262,0]];
+function chips(){
+  const box=$('#chips');box.innerHTML='';
+  chipData.slice(0,4).forEach(([t,a,k],i)=>{const b=document.createElement('button');b.className='chip';b.textContent=t;
+    b.style.left=chipPos[i][0]+'px';b.style.top=chipPos[i][1]+'px';b.style.animationDelay=`${i*.5}s,${i*.12}s`;
+    b.onclick=()=>{b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),600);addSpend(k,a,t);};box.appendChild(b);});
+}
+function addSpend(k,a,t){
+  say(`Added ${t}. What mood?<div class="row">${['bored','stressed','celebrating','planned'].map(m=>`<button class="pill" data-mood="${m}">${m}</button>`).join('')}</div>`,true);
+  $$('[data-mood]').forEach(b=>b.onclick=()=>{const ex=st.week.find(w=>w.k===k);
+    if(ex){ex.a+=a;ex.m=b.dataset.mood}else st.week.push({k,a,m:b.dataset.mood});
+    toast.classList.remove('on');if(st.revealed)renderWeek();});
+}
+chips();
+
+/* ---------- fridays ---------- */
+$$('[data-guess]').forEach(b=>b.onclick=()=>{st.guess=+b.dataset.guess;$$('[data-guess]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+function total(){return st.week.reduce((s,w)=>s+w.a,0);}
+function renderWeek(){
+  const L=$('#weekList');
+  L.innerHTML=`<div class="print">${st.week.map(w=>`<div class="line"><span>${w.k}${w.m?`<span class="tag">${w.m}</span>`:''}</span><b>${inr(w.a)}</b></div>`).join('')}<hr class="tear"></div>`;
+  [...L.querySelectorAll('.print>*')].forEach((n,i)=>n.style.animationDelay=(i*.15)+'s');
+  $('#wkTotal').textContent=inr(total());
+  const moods=st.week.map(w=>w.m.split(' ')[0]).filter(Boolean);
+  const top=moods.sort((a,b)=>moods.filter(x=>x===b).length-moods.filter(x=>x===a).length)[0]||'planned';
+  const W={bored:['fog','Mostly foggy: bored spending, heaviest on Saturday.'],stressed:['rain','Rainy: stress spending this week.'],celebrating:['sun','Sunny: you celebrated this week.'],planned:['sun','Clear skies: mostly planned spending.']}[top];
+  const icon={fog:'<path d="M6 16h20M4 21h24M8 26h16"/><path d="M9 12a7 7 0 0 1 14 0"/>',rain:'<path d="M8 18a6 6 0 1 1 3-11 7 7 0 0 1 13 4 4 4 0 0 1 0 7z"/><path d="M11 22l-2 4M17 22l-2 4M23 22l-2 4"/>',sun:'<circle cx="16" cy="16" r="6"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3"/>'}[W[0]];
+  $('#weather').innerHTML=`<svg viewBox="0 0 32 32" width="44" height="44" fill="none" stroke="#121212" stroke-width="2" aria-hidden="true">${icon}</svg><div><div class="mono small">THIS WEEK'S MONEY WEATHER</div><div>${W[1]}</div></div>`;
+}
+function scratch(){
+  const box=$('#scratch'),cv=$('#scratchCv'),r=box.getBoundingClientRect(),sc=r.width/box.offsetWidth||1;
+  cv.width=box.offsetWidth;cv.height=box.offsetHeight;const c=cv.getContext('2d');
+  c.fillStyle='#F5A300';c.fillRect(0,0,cv.width,cv.height);
+  c.strokeStyle='#121212';c.setLineDash([6,5]);c.lineWidth=2;c.strokeRect(10,10,cv.width-20,cv.height-20);
+  c.fillStyle='#121212';c.font='800 22px Archivo, Arial';c.textAlign='center';c.fillText('SCRATCH TO SEE YOUR WEEK',cv.width/2,cv.height/2+2);
+  c.font='500 12px "IBM Plex Mono", monospace';c.fillText('no cashback. something better.',cv.width/2,cv.height/2+24);
+  c.globalCompositeOperation='destination-out';let down=false,n=0;
+  const pos=e=>{const b=cv.getBoundingClientRect(),k=cv.width/b.width;return [(e.clientX-b.left)*k,(e.clientY-b.top)*k];};
+  const rub=e=>{if(!down)return;const [x,y]=pos(e);c.beginPath();c.arc(x,y,24,0,7);c.fill();if(++n%12===0)check();};
+  function check(){const d=c.getImageData(0,0,cv.width,cv.height).data;let clear=0;for(let i=3;i<d.length;i+=64)if(d[i]===0)clear++;if(clear/(d.length/64)>.45)reveal();}
+  cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);rub(e);};cv.onpointermove=rub;cv.onpointerup=()=>down=false;
+  cv.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')reveal();};cv.tabIndex=0;
+  function reveal(){if(st.revealed)return;st.revealed=true;cv.style.transition='opacity .4s';cv.style.opacity=0;setTimeout(()=>cv.remove(),400);
+    renderWeek();roll($('#wkTotal'),inr(total()));
+    const food=st.week.filter(w=>w.k==='FOOD').reduce((s,w)=>s+w.a,0);
+    $('#wkSub').textContent=st.guess?`You guessed ${inr(st.guess)} on food. It was ${inr(food)}.`:'spent this week';}
+}
+$('#tearBtn').onclick=()=>{$('#ticket').classList.add('torn');say('Weekend pass saved: ₹600 to enjoy.');};
+$('#flip').onclick=e=>e.currentTarget.classList.toggle('on');
+$('#shot').onclick=()=>{say('Reading your screenshot…',true);setTimeout(()=>addSpend('FOOD',149,'₹149 at the canteen'),900);};
+
+/* kolam: 4 weeks, each draws one loop around a dot pair */
+const K=$('#kolam');
+(function(){let s='';for(let r=0;r<5;r++)for(let c=0;c<5;c++)s+=`<circle cx="${30+c*40}" cy="${30+r*40}" r="4"/>`;
+  const pet='M110 110 C72 82 82 12 110 12 C138 12 148 82 110 110Z';
+  const loops=[pet,`<g transform="rotate(90 110 110)">`,`<g transform="rotate(180 110 110)">`,`<g transform="rotate(270 110 110)">`];
+  s+=`<path class="ln" data-w="0" d="${pet}"/>`;
+  s+=[1,2,3].map(i=>`<path class="ln" data-w="${i}" d="${pet}" transform="rotate(${i*90} 110 110)"/>`).join('');
+  s+=`<path class="ln" data-w="3" d="M110 16 Q172 48 204 110 Q172 172 110 204 Q48 172 16 110 Q48 48 110 16Z"/>`;
+  K.innerHTML=s;
+  K.querySelectorAll('.ln').forEach(p=>p.style.setProperty('--len',p.getTotalLength()));})();
+function kolam(){K.querySelectorAll('.ln').forEach(p=>p.classList.toggle('on',+p.dataset.w<st.weeks));
+  K.querySelectorAll('circle').forEach((c,i)=>c.classList.toggle('on',i<st.weeks*6+1));
+  $('#kolamNote').textContent=st.weeks>=4?'December kolam complete: 4 Financial Fridays. Share it as a story card.':`${st.weeks} of 4 Fridays done this month.`;}
+$('#checkin').onclick=()=>{if(st.weeks<4){st.weeks++;kolam();if(st.weeks===4)setTimeout(()=>petals(),900);}else say('This month\'s kolam is complete.');};
+$('#wrappedBtn').onclick=()=>{$('#wrapDays').textContent=st.boughtBack;$('#wrapped').classList.add('on');$('#slides').scrollTo({left:0});};
+$('#closeWrapped').onclick=()=>$('#wrapped').classList.remove('on');
+const sl=$('#slides');$('#nextS').onclick=()=>sl.scrollBy({left:sl.clientWidth,behavior:'smooth'});$('#prevS').onclick=()=>sl.scrollBy({left:-sl.clientWidth,behavior:'smooth'});
+addEventListener('keydown',e=>{if(!$('#wrapped').classList.contains('on'))return;if(e.key==='ArrowRight')$('#nextS').click();if(e.key==='ArrowLeft')$('#prevS').click();});
+
+/* ---------- legit ---------- */
+$$('[data-app]').forEach(b=>b.onclick=()=>{$('#appName').value=b.dataset.app;});
+$('#check').onclick=()=>{
+  const name=$('#appName').value.trim(),ok=/campuscredit/i.test(name),box=$('#scanbox');
+  $('#verdict').innerHTML='';$('#perms').innerHTML='';box.classList.remove('go');box.offsetHeight;box.classList.add('go');
+  setTimeout(()=>{
+    $('#verdict').innerHTML=ok?`<span class="stamp thump" style="color:var(--blue)">ON RBI'S LIST</span><p class="small">Linked to an RBI-regulated lender. Still read the Key Facts Statement.</p>`
+      :`<span class="stamp thump" style="color:var(--red)">⚠ NOT ON RBI'S LIST</span><p class="small">Don't install it. Don't share contacts or photos.</p>`;
+    phone.classList.remove('shake');phone.offsetHeight;phone.classList.add('shake');
+    if(!ok){$('#perms').innerHTML=`<div class="card"><div class="mono small">THIS APP WANTS</div>${['Contacts','Gallery','Location','Camera'].map(p=>`<div class="line perm"><span>${p.toUpperCase()}</span><b>✕</b></div>`).join('')}</div>`;
+      $$('.perm').forEach((p,i)=>setTimeout(()=>p.classList.add('x'),300+i*350));}
+    else setTimeout(()=>petals(20),400);
+  },reduce?0:1850);
+};
+
+/* ---------- real cost ---------- */
+const cost=$('#s-cost');
+function sea(){const b=$('#berg'),r=b.getBoundingClientRect(),v=$('#view').getBoundingClientRect();
+  const p=Math.min(1,Math.max(0,(v.top+v.height*.55-r.top)/r.height));$('#sea').style.height=Math.max(4,78-p*110)+'%';}
+cost.addEventListener('scroll',sea,{passive:true});
+
+/* ---------- help ---------- */
+$('#copyWarn').onclick=async()=>{try{await navigator.clipboard.writeText($('#warnMsg').textContent.replace(/"/g,''));say('Message copied.');}catch(e){say('Select the message and copy it.');}};
+
+/* ---------- start ---------- */
+calc(false);kolam();
+document.fonts&&document.fonts.ready.then(()=>{scratch();});
+}
+</script>
+</body>
+</html>
